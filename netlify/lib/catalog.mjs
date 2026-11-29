@@ -38,6 +38,17 @@ const int = (v) => { const d = String(v ?? "").replace(/[^\d]/g, ""); return d ?
 const dec = (v) => { const s = String(v ?? "").replace(/[%\s]/g, "").replace(",", "."); return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
 const yes = (v) => !/^(tidak|no|n|false|0|sembunyi)$/i.test(String(v ?? "").trim());
 
+// Foto boleh berupa: nama file di repo (img/p1.jpg), link gambar https://..., atau link berbagi Google Drive
+// (https://drive.google.com/file/d/<ID>/view?usp=sharing). Link Drive diubah jadi alamat gambar langsung.
+export function photoUrl(v) {
+  const s = String(v ?? "").trim();
+  if (!s) return "img/logo-light.png";
+  const m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{20,})/);
+  if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200`;
+  if (/^https?:\/\//i.test(s) || /^img\//.test(s)) return s;
+  return "img/" + s.replace(/^\/+/, "");
+}
+
 // Ubah baris sheet menjadi produk. Header (baris 1) dibaca berdasarkan nama kolom, jadi urutan kolom boleh berubah.
 export function rowsToProducts(rows) {
   const head = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
@@ -54,7 +65,7 @@ export function rowsToProducts(rows) {
     out.push({
       id, show: yes(col(r, "tampilkan")), brand: col(r, "merek").trim(), name, type: col(r, "jenis").trim(),
       normal, discount, stock, mood: col(r, "cocok_untuk").trim() || "Serbaguna",
-      img: col(r, "foto").trim() || "img/logo-light.png", url: col(r, "link_shopee").trim(),
+      img: photoUrl(col(r, "foto")), url: col(r, "link_shopee").trim(),
     });
   }
   return out;
